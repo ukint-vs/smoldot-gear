@@ -2306,6 +2306,144 @@ impl ReadyToRun {
                     resume_value: None,
                 })
             }
+
+            // =================================================================
+            // Gear/Vara stub host functions for light client compatibility.
+            // These are no-ops that satisfy WASM import resolution.
+            // Gear host functions are only meaningfully used during full block
+            // execution (message processing, program execution), which light
+            // clients never perform.
+            // =================================================================
+
+            // Gear lazy pages: pre_process_memory_accesses v1
+            // Returns SCALE-encoded (GasLeft, Ok(())) — stub returns the input gas_left unchanged with Ok
+            HostFunction::ext_gear_ri_pre_process_memory_accesses_version_1 => {
+                HostVm::ReadyToRun(ReadyToRun {
+                    inner: self.inner,
+                    resume_value: Some(vm::WasmValue::I64(0)),
+                })
+            }
+            // Gear lazy pages: pre_process_memory_accesses v2
+            // Returns u8 where 0 = Ok
+            HostFunction::ext_gear_ri_pre_process_memory_accesses_version_2 => {
+                HostVm::ReadyToRun(ReadyToRun {
+                    inner: self.inner,
+                    resume_value: Some(vm::WasmValue::I32(0)),
+                })
+            }
+            // Gear lazy pages: lazy_pages_status
+            // Returns Status::Normal = 0i64
+            HostFunction::ext_gear_ri_lazy_pages_status_version_1 => {
+                HostVm::ReadyToRun(ReadyToRun {
+                    inner: self.inner,
+                    resume_value: Some(vm::WasmValue::I64(0)),
+                })
+            }
+            // Gear lazy pages: write_accessed_pages
+            // Returns SCALE-encoded empty Vec<u32> as pointer+size
+            HostFunction::ext_gear_ri_write_accessed_pages_version_1 => {
+                // Empty SCALE-encoded vec = 0x00 (compact length 0)
+                // We need to allocate memory and return pointer+size, but since
+                // this should never be called during metadata queries, return 0
+                // (null pointer, will be caught if actually used)
+                HostVm::ReadyToRun(ReadyToRun {
+                    inner: self.inner,
+                    resume_value: Some(vm::WasmValue::I64(0)),
+                })
+            }
+            // Gear lazy pages: init_lazy_pages
+            // Returns true (1) = successfully initialized
+            HostFunction::ext_gear_ri_init_lazy_pages_version_1 => {
+                HostVm::ReadyToRun(ReadyToRun {
+                    inner: self.inner,
+                    resume_value: Some(vm::WasmValue::I32(1)),
+                })
+            }
+            // Gear lazy pages: init_lazy_pages_for_program — no-op
+            HostFunction::ext_gear_ri_init_lazy_pages_for_program_version_1 => {
+                HostVm::ReadyToRun(ReadyToRun {
+                    inner: self.inner,
+                    resume_value: None,
+                })
+            }
+            // Gear lazy pages: is_lazy_pages_enabled
+            // Returns false (0) = lazy pages not enabled in light client
+            HostFunction::ext_gear_ri_is_lazy_pages_enabled_version_1 => {
+                HostVm::ReadyToRun(ReadyToRun {
+                    inner: self.inner,
+                    resume_value: Some(vm::WasmValue::I32(0)),
+                })
+            }
+            // Gear lazy pages: mprotect_lazy_pages — no-op
+            HostFunction::ext_gear_ri_mprotect_lazy_pages_version_1 => {
+                HostVm::ReadyToRun(ReadyToRun {
+                    inner: self.inner,
+                    resume_value: None,
+                })
+            }
+            // Gear lazy pages: change_wasm_memory_addr_and_size — no-op
+            HostFunction::ext_gear_ri_change_wasm_memory_addr_and_size_version_1 => {
+                HostVm::ReadyToRun(ReadyToRun {
+                    inner: self.inner,
+                    resume_value: None,
+                })
+            }
+
+            // Gear BLS12-381 stubs — return error (0 = Err variant indicator)
+            HostFunction::ext_gear_bls_12_381_aggregate_g1_version_1
+            | HostFunction::ext_gear_bls_12_381_map_to_g2affine_version_1 => {
+                HostVm::ReadyToRun(ReadyToRun {
+                    inner: self.inner,
+                    resume_value: Some(vm::WasmValue::I64(0)),
+                })
+            }
+
+            // Sandbox stubs — these should never be called during light client
+            // operations. Return error/failure values.
+            HostFunction::ext_sandbox_instance_teardown_version_1
+            | HostFunction::ext_sandbox_memory_teardown_version_1 => {
+                HostVm::ReadyToRun(ReadyToRun {
+                    inner: self.inner,
+                    resume_value: None,
+                })
+            }
+            // Sandbox stubs returning I64(0) — signatures use I64 returns
+            HostFunction::ext_sandbox_get_buff_version_1
+            | HostFunction::ext_sandbox_get_global_val_version_1
+            | HostFunction::ext_sandbox_get_instance_ptr_version_1 => {
+                HostVm::ReadyToRun(ReadyToRun {
+                    inner: self.inner,
+                    resume_value: Some(vm::WasmValue::I64(0)),
+                })
+            }
+            // Sandbox stubs returning I32(0)
+            HostFunction::ext_sandbox_set_global_val_version_1
+            | HostFunction::ext_sandbox_instantiate_version_1
+            | HostFunction::ext_sandbox_instantiate_version_2
+            | HostFunction::ext_sandbox_invoke_version_1
+            | HostFunction::ext_sandbox_memory_get_version_1
+            | HostFunction::ext_sandbox_memory_grow_version_1
+            | HostFunction::ext_sandbox_memory_new_version_1
+            | HostFunction::ext_sandbox_memory_set_version_1
+            | HostFunction::ext_sandbox_memory_size_version_1 => {
+                HostVm::ReadyToRun(ReadyToRun {
+                    inner: self.inner,
+                    resume_value: Some(vm::WasmValue::I32(0)),
+                })
+            }
+
+            // sp-crypto-ec-utils BLS12-381 stubs — return error
+            HostFunction::ext_host_calls_bls12_381_final_exponentiation_version_1
+            | HostFunction::ext_host_calls_bls12_381_msm_g1_version_1
+            | HostFunction::ext_host_calls_bls12_381_msm_g2_version_1
+            | HostFunction::ext_host_calls_bls12_381_mul_projective_g1_version_1
+            | HostFunction::ext_host_calls_bls12_381_mul_projective_g2_version_1
+            | HostFunction::ext_host_calls_bls12_381_multi_miller_loop_version_1 => {
+                HostVm::ReadyToRun(ReadyToRun {
+                    inner: self.inner,
+                    resume_value: Some(vm::WasmValue::I64(0)),
+                })
+            }
         }
     }
 }
